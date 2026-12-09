@@ -14,8 +14,9 @@
 .dashboard{padding:16px 20px 92px;background:#050611;color:#f7f7fb;display:flex;flex-direction:column}
  .dash-head{height:66px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dash-actions{display:flex;align-items:center;gap:8px}
- .install-btn{background:transparent;border:1px solid #e9253d;color:#fff;border-radius:8px;padding:7px 9px;font:700 11px Oswald,Arial,sans-serif;letter-spacing:.03em;white-space:nowrap;cursor:pointer}
-.install-btn:hover,.install-btn:focus-visible{background:#e9253d;outline:none}
+ .install-btn{background:#e9253d;border:1px solid #e9253d;color:#fff;border-radius:8px;padding:7px 9px;font:700 11px Oswald,Arial,sans-serif;letter-spacing:.03em;white-space:nowrap;cursor:pointer;animation:next-game-pulse 2s ease-in-out infinite}
+.install-btn:hover,.install-btn:focus-visible{background:#c81e32;outline:none}
+@media (prefers-reduced-motion:reduce){.install-btn{animation:none}}
 .dash-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .dash-brand img{width:44px;height:44px;object-fit:contain}
  .dash-brand span{display:block;background:#e9253d;color:#fff;border-radius:8px;padding:8px 9px;font:700 11px Arial,sans-serif;letter-spacing:.03em;white-space:nowrap}
