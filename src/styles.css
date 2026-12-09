@@ -30,7 +30,9 @@
 .dashboard .circle span{position:relative;color:#ff673f;font:700 clamp(44px,14vw,60px) Oswald,sans-serif;letter-spacing:.01em}
 .dashboard .predictor .primary{width:min(100%,300px);min-height:56px;background:#f6f6f8;color:#171722;border-radius:12px;box-shadow:none;font-size:17px;letter-spacing:.09em;animation:next-game-pulse 1.6s ease-in-out infinite}
 @keyframes next-game-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-.dashboard .connected-box{margin-top:8px;background:#11121e;border-color:#292a38}
+  .dashboard .next-game-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-block:8px}
+  .dashboard .next-game-hint{font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:none;color:#5b5c6b}
+  .dashboard .connected-box{margin-top:8px;background:#11121e;border-color:#292a38}
 .dashboard .connected-box>small{color:#b9bac7}
 .dashboard nav{width:min(100%,560px);background:#080912;border-color:#242532}
 .dashboard nav button{color:#9b9cac}
