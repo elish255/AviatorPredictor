@@ -96,6 +96,8 @@ export function body(req: VercelRequest): any {
 
 export function phone(v: any) {
   let p = String(v ?? '').replace(/\D/g, '');
+  if (p.startsWith('00')) p = p.slice(2);
+  if (p.startsWith('2550')) p = '255' + p.slice(4);
   if (p.startsWith('0')) p = '255' + p.slice(1);
   if (!p.startsWith('255') && p.length === 9) p = '255' + p;
   return p;

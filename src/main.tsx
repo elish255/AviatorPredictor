@@ -28,7 +28,7 @@ const api = async (url:string, body:unknown) => {
   return data;
 };
 const money=(n:number)=>`TZS ${n.toLocaleString('en-TZ')}`;
-const normalizePhone=(v:string)=>{let p=v.replace(/\D/g,''); if(p.startsWith('0')) p='255'+p.slice(1); if(p.startsWith('255')) return p; return p.length===9?'255'+p:p;};
+const normalizePhone=(v:string)=>{let p=v.replace(/\D/g,''); if(p.startsWith('00')) p=p.slice(2); if(p.startsWith('2550')) p='255'+p.slice(4); if(p.startsWith('0')) p='255'+p.slice(1); if(p.startsWith('255')) return p; return p.length===9?'255'+p:p;};
 
 function App(){
   const [path,setPath]=useState(window.location.pathname);
@@ -59,8 +59,8 @@ function Home({onStart}:{onStart:()=>void}){return <Shell><main className="home"
 
 function Register({onDone,onLogin,loading,setLoading}:{onDone:(u:User)=>void;onLogin:()=>void;loading:boolean;setLoading:(v:boolean)=>void}){
  const [fullName,setFullName]=useState(''); const [phone,setPhone]=useState('');
- const submit=async()=>{const name=fullName.trim().replace(/\s+/g,' ');const p=normalizePhone(phone);if(name.length<2)return alert('Weka jina lako kamili');if(p.length!==12)return alert('Weka namba sahihi ya simu');try{setLoading(true);const r=await api('/api/auth-register',{full_name:name,phone:p});localStorage.setItem('aviator_session',r.token);onDone(r.user)}catch(e){alert((e as Error).message)}finally{setLoading(false)}};
- return <Shell><div className="auth-card"><img src="/images/aviator.png" className="auth-logo"/><h1>Jisajili</h1><p>Weka jina lako kamili na namba ya simu<br/>kuunda akaunti yako</p><input value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Full Name" autoComplete="name"/><input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Namba ya simu (e.g. 2556XXXXXXXX)" inputMode="tel" autoComplete="tel"/><button className="primary" disabled={loading} onClick={submit}>{loading?'Inasubiri...':'Jisajili'}</button><div className="auth-foot">Tayari una akaunti? <button onClick={onLogin}>Ingia</button></div></div></Shell>
+ const submit=async()=>{const name=fullName.trim().replace(/\s+/g,' ');const p=normalizePhone(phone);if(name.length<2)return alert('Weka jina lako kamili');if(!/^255[67]\d{8}$/.test(p))return alert('Weka namba sahihi ya simu, mfano 0712345678');try{setLoading(true);const r=await api('/api/auth-register',{full_name:name,phone:p});localStorage.setItem('aviator_session',r.token);onDone(r.user)}catch(e){alert((e as Error).message)}finally{setLoading(false)}};
+ return <Shell><div className="auth-card"><img src="/images/aviator.png" className="auth-logo"/><h1>Jisajili</h1><p>Weka jina lako kamili na namba ya simu<br/>kuunda akaunti yako</p><input value={fullName} onChange={e=>setFullName(e.target.value)} placeholder="Full Name" autoComplete="name"/><input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Namba ya simu (mfano 0712345678)" inputMode="tel" autoComplete="tel"/><button className="primary" disabled={loading} onClick={submit}>{loading?'Inasubiri...':'Jisajili'}</button><div className="auth-foot">Tayari una akaunti? <button onClick={onLogin}>Ingia</button></div></div></Shell>
 }
 function Login({onDone,onRegister,loading,setLoading}:{onDone:(u:User)=>void;onRegister:()=>void;loading:boolean;setLoading:(v:boolean)=>void}){
  const [phone,setPhone]=useState(''); const submit=async()=>{const p=normalizePhone(phone);try{setLoading(true);const r=await api('/api/auth-login',{phone:p});localStorage.setItem('aviator_session',r.token);onDone(r.user)}catch(e){alert((e as Error).message)}finally{setLoading(false)}};
