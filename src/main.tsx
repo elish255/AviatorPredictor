@@ -48,7 +48,7 @@ function App(){
   if(path==='/sites') return <Sites sites={SITES} selected={site} onSelect={selectSite}/>;
   if(path==='/connecting') return <Connecting site={site} onDone={()=>go('/dashboard')}/>;
   if(path.startsWith('/package')) return <PaymentPage user={user} packageNo={Number(path.replace('/package',''))||1} onBack={()=>go('/dashboard')} onRefresh={refreshUser}/>;
-  if(path==='/dashboard') return <Dashboard user={user} site={site} onNext={async()=>{if(!user){go('/login');return} try{setLoading(true);const r=await api('/api/auth-login',{phone:user.phone});setUser(r.user);localStorage.setItem('aviator_user',JSON.stringify(r.user));localStorage.setItem('aviator_session',r.token);const next=Number(r.user.current_package||1);if(next>=1&&next<=3)go(`/package${next}`);else go('/dashboard')}catch{go('/login')}finally{setLoading(false)}}} />;
+  if(path==='/dashboard') return <Dashboard user={user} site={site} onNext={async()=>{if(!user){go('/login');return} try{setLoading(true);await refreshUser(user.phone)}catch(e){alert((e as Error).message)}finally{setLoading(false)}}} />;
   if(path==='/control') return <Control/>;
   return <Home onStart={start}/>;
 }
