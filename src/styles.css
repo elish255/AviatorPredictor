@@ -12,10 +12,13 @@
 /* Mobile predictor screen inspired by the provided Aviator reference */
 .app-shell>div.dashboard{width:min(100%,560px);height:min(100svh,900px);min-height:min(100svh,720px);align-self:center}
 .dashboard{padding:16px 20px 92px;background:#050611;color:#f7f7fb;display:flex;flex-direction:column}
-.dash-head{height:66px;flex:none}
+ .dash-head{height:66px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dash-actions{display:flex;align-items:center;gap:8px}
+ .install-btn{background:transparent;border:1px solid #e9253d;color:#fff;border-radius:8px;padding:7px 9px;font:700 11px Oswald,Arial,sans-serif;letter-spacing:.03em;white-space:nowrap;cursor:pointer}
+.install-btn:hover,.install-btn:focus-visible{background:#e9253d;outline:none}
 .dash-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .dash-brand img{width:44px;height:44px;object-fit:contain}
-.dash-brand span{display:block;background:#e9253d;color:#fff;border-radius:8px;padding:9px 12px;font:700 12px Arial,sans-serif;letter-spacing:.045em;white-space:nowrap}
+ .dash-brand span{display:block;background:#e9253d;color:#fff;border-radius:8px;padding:8px 9px;font:700 11px Arial,sans-serif;letter-spacing:.03em;white-space:nowrap}
 .dashboard .menu{background:transparent;border:0;color:#f7f7fb;cursor:pointer;padding:8px}
 .dashboard .user-pill{margin-top:10px;background:#11121e;border-color:#292a38}
 .dashboard .avatar{background:#242536;color:#ed3348}

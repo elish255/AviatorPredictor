@@ -5,6 +5,7 @@ import './styles.css';
 type Site = { name: string; image: string };
 type User = { id: string; full_name?: string; phone: string; last_package: number; current_package: number; site_name?: string; site_image?: string };
 type Payment = { id: string; user_id: string; package_no: number; amount: number; status: string; order_id?: string };
+type InstallPromptEvent = Event & { prompt: () => Promise<void> };
 
 const SITES: Site[] = [
   ['1WINBET','1win.png'], ['SportyBet','sportybet.png'], ['BETWINNER','betwinner.png'], ['PREMIER Bet','premierbet.png'],
@@ -67,7 +68,21 @@ function Login({onDone,onRegister,loading,setLoading}:{onDone:(u:User)=>void;onR
 }
 function Sites({sites,onSelect}:{sites:Site[];selected:Site|null;onSelect:(s:Site)=>void}){return <Shell><div className="site-page"><div className="page-head"><button className="back" onClick={()=>history.back()}>‹</button><div><h1>Chagua Betting Site</h1><p>Chagua tovuti yako ya kubeti</p></div></div><div className="site-grid">{sites.map(s=><button className="site-card" key={s.name} onClick={()=>onSelect(s)}><div className="site-img"><img src={s.image} alt={s.name}/></div><span>{s.name}</span></button>)}</div><button className="primary" disabled>Endelea</button></div></Shell>}
 function Connecting({site,onDone}:{site:Site|null;onDone:()=>void}){useEffect(()=>{const t=setTimeout(onDone,2200);return()=>clearTimeout(t)},[]);return <Shell><div className="connecting"><div className="ring"><img src="/images/aviator.png"/></div><h1>Connecting to your site...</h1><p>Tafadhali subiri, tunaunganisha<br/>na tovuti yako ya kubeti.</p><div className="connect-site">{site&&<img src={site.image} alt=""/>}<b>{site?.name||''}</b></div></div></Shell>}
-function Dashboard({user,site,onNext}:{user:User|null;site:Site|null;onNext:()=>void}){return <Shell><div className="dashboard"><header className="dash-head"><div className="dash-brand"><img src="/images/aviator2.png" alt="Aviator"/><span>AVIATOR PRO PREDICTOR</span></div><button className="menu" aria-label="Menu">☰</button></header><div className="user-pill"><div className="avatar" aria-hidden="true">●</div><div><b>{user?.full_name||('+'+(user?.phone||''))}</b><small>+{user?.phone||''} · ● Connected</small></div></div><main className="predictor"><div className="signal-plane"><img src="/images/aviator-logo.jpg" alt="Ndege ya Aviator"/></div><div className="circle"><span>6.31x</span></div><button className="primary next-game-btn" onClick={onNext}>NEXT GAME<small className="next-game-hint">Gusa hapa kupata predictions</small></button></main><div className="connected-box"><small>Connected Site</small>{site&&<div><img src={site.image} alt={site.name}/><b>{site.name}</b></div>}</div><nav aria-label="Navigation"><button className="active" aria-current="page">⌂<span>Home</span></button><button>◷<span>History</span></button><button>♙<span>Profile</span></button></nav></div></Shell>}
+function Dashboard({user,site,onNext}:{user:User|null;site:Site|null;onNext:()=>void}){
+ const [installEvent,setInstallEvent]=useState<InstallPromptEvent|null>(null);
+ useEffect(()=>{
+   const onBeforeInstall=(e:Event)=>{e.preventDefault();setInstallEvent(e as InstallPromptEvent)};
+   const onInstalled=()=>setInstallEvent(null);
+   addEventListener('beforeinstallprompt',onBeforeInstall);
+   addEventListener('appinstalled',onInstalled);
+   return()=>{removeEventListener('beforeinstallprompt',onBeforeInstall);removeEventListener('appinstalled',onInstalled)};
+ },[]);
+ const installApp=async()=>{
+   if(!installEvent){alert('Ili kudownload app: fungua menu ya browser (⋮) kisha chagua "Install app" au "Add to Home screen". Kwenye iPhone bonyeza Share kisha "Add to Home Screen".');return}
+   await installEvent.prompt();
+   setInstallEvent(null);
+ };
+ return <Shell><div className="dashboard"><header className="dash-head"><div className="dash-brand"><img src="/images/aviator2.png" alt="Aviator"/><span>AVIATOR PRO PREDICTOR</span></div><div className="dash-actions"><button className="install-btn" onClick={installApp}>Download App</button><button className="menu" aria-label="Menu">☰</button></div></header><div className="user-pill"><div className="avatar" aria-hidden="true">●</div><div><b>{user?.full_name||('+'+(user?.phone||''))}</b><small>+{user?.phone||''} · ● Connected</small></div></div><main className="predictor"><div className="signal-plane"><img src="/images/aviator-logo.jpg" alt="Ndege ya Aviator"/></div><div className="circle"><span>6.31x</span></div><button className="primary next-game-btn" onClick={onNext}>NEXT GAME<small className="next-game-hint">Gusa hapa kupata predictions</small></button></main><div className="connected-box"><small>Connected Site</small>{site&&<div><img src={site.image} alt={site.name}/><b>{site.name}</b></div>}</div><nav aria-label="Navigation"><button className="active" aria-current="page">⌂<span>Home</span></button><button>◷<span>History</span></button><button>♙<span>Profile</span></button></nav></div></Shell>}
 
 function PaymentPage({user,packageNo,onBack,onRefresh}:{user:User|null;packageNo:number;onBack:()=>void;onRefresh:(phone?:string)=>Promise<void>}){
  const pkg=PACKAGES.find(x=>x.no===packageNo)||PACKAGES[0]; const [phone,setPhone]=useState(user?.phone||''); const [status,setStatus]=useState<'idle'|'waiting'|'success'|'cancelled'|'failed'>('idle'); const [orderId,setOrderId]=useState(''); const [busy,setBusy]=useState(false); const [provider,setProvider]=useState('');
