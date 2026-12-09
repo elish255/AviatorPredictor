@@ -84,4 +84,9 @@
   .home{padding:96px 64px 48px}
 }
 
+.primary:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 12px 30px rgba(255,22,60,.5)}
+.primary:not(:disabled):active{transform:translateY(0)}
+.primary:focus-visible{outline:3px solid #ffb3c1;outline-offset:3px}
+button.primary:disabled{opacity:1;background:#3a3f4b;color:#9b9cac;box-shadow:none;cursor:not-allowed}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
