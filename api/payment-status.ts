@@ -7,8 +7,8 @@ const STATUS_URL = process.env.FIMIPAY_ORDER_STATUS_URL || 'https://fimipay.com/
 const API_KEY = process.env.FIMIPAY_API_KEY || '';
 
 async function advance(uid: string, pkg: number) {
-  // Package 1 -> 2, Package 2 -> 3, Package 3 -> dashboard/completed state (4).
-  const next = pkg >= 3 ? 4 : pkg + 1;
+  // Package 1 -> 2, Package 2 -> 3, Package 3 -> 1 so the dashboard starts payments again.
+  const next = pkg >= 3 ? 1 : pkg + 1;
   // Make advancement idempotent. If the gateway/Supabase already marked the
   // payment SUCCESS, this still makes sure the user's current package moves on.
   const rows = await sb(`aviator_users?id=eq.${encodeURIComponent(uid)}&select=id,current_package&limit=1`);
