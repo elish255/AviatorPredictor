@@ -36,8 +36,8 @@
 @keyframes next-game-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
   .dashboard .next-game-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding-block:8px}
   .dashboard .next-game-hint{font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:none;color:#5b5c6b}
-  .dashboard .connected-box{margin-top:8px;background:#11121e;border-color:#292a38}
-.dashboard .connected-box>small{color:#b9bac7}
+  .dashboard .connected-box{margin-top:8px;background:#1d1708;border-color:#d4af37}
+.dashboard .connected-box>small{color:#f3d77a}
 .dashboard nav{width:min(100%,560px);background:#080912;border-color:#242532}
 .dashboard nav button{color:#9b9cac}
 .dashboard nav .active{color:#f04448}
