@@ -8,6 +8,10 @@
 .pay-card .package-description{color:#6b7280;margin:8px 0 0}
 .pay-card .package-features{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:18px 0;font-size:14px}
 .pay-card .package-features span{font-weight:600}
+.pay-card.vpn-pay-card{border-color:#d4af37;background:linear-gradient(180deg,#2a2110,#1d1708)}
+.pay-card.vpn-pay-card .package-title,.pay-card.vpn-pay-card .price{color:#f3d77a}
+.pay-card.vpn-pay-card .package-official{color:#d4af37}
+.pay-card.vpn-pay-card input,.pay-card.vpn-pay-card select{border-color:#d4af37;background:#1d1708}
 
 /* Mobile predictor screen inspired by the provided Aviator reference */
 .app-shell>div.dashboard{width:min(100%,560px);height:min(100svh,900px);min-height:min(100svh,720px);align-self:center}
