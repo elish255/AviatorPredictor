@@ -6,16 +6,19 @@ type Site = { name: string; image: string };
 type User = { id: string; full_name?: string; phone: string; last_package: number; current_package: number; site_name?: string; site_image?: string };
 type Payment = { id: string; user_id: string; package_no: number; amount: number; status: string; order_id?: string };
 type InstallPromptEvent = Event & { prompt: () => Promise<void> };
+type PaymentPackage = { no: number; name: string; title: string; amount: number; description: string; features: string[] };
 
 const SITES: Site[] = [
   ['1WINBET','1win.png'], ['SportyBet','sportybet.png'], ['BETWINNER','betwinner.png'], ['PREMIER Bet','premierbet.png'],
   ['Betpawa','betpawa.png'], ['WasafiBet','wasafibet.png'], ['BetKing','betking.png'], ['1XBet','1xbet.png'],
   ['Gwalabet','gwalabet.png'], ['Sportsbet','sportsbet.png'], ['Bet365','bet365.png'], ['sportpesa','sportpesa.png']
 ].map(([name,image]) => ({name,image:`/images/${image}`}));
-const PACKAGES = [
+const DOWNLOAD_PACKAGE: PaymentPackage = {no:4, name:'DOWNLOAD APP PAYMENT', title:'DOWNLOAD APP', amount:20000, description:'Pakua app kamili', features:['Full App Download','Live Odds']};
+const PACKAGES: PaymentPackage[] = [
   {no:1, name:'APP ID PAYMENT', title:'LIPIA ACCESS', amount:5000, description:'Siku 7 Bure', features:['Full Predictor','Live Odds']},
   {no:2, name:'VPN SETUP PAYMENT', title:'VPN ACCESS', amount:8000, description:'LIPIA VPN CONFIGURATIONS', features:['Live Odds','Matumizi Bila Kikomo']},
-  {no:3, name:'CONNECT APP PAYMENT', title:'🏆 CONNECT ACCOUNT', amount:12000, description:'Full Access', features:['Full Account Linking','Live Odds','VIP Support']}
+  {no:3, name:'CONNECT APP PAYMENT', title:'🏆 CONNECT ACCOUNT', amount:12000, description:'Full Access', features:['Full Account Linking','Live Odds','VIP Support']},
+  DOWNLOAD_PACKAGE
 ];
 const api = async (url:string, body:unknown) => {
   const headers:Record<string,string>={'Content-Type':'application/json'};
@@ -35,8 +38,16 @@ function App(){
   const [user,setUser]=useState<User|null>(()=>{try{return JSON.parse(localStorage.getItem('aviator_user')||'null')}catch{return null}});
   const [site,setSite]=useState<Site|null>(()=>{try{return JSON.parse(localStorage.getItem('aviator_site')||'null')}catch{return null}});
   const [loading,setLoading]=useState(false);
+  const [installEvent,setInstallEvent]=useState<InstallPromptEvent|null>(null);
   const go=(p:string)=>{history.pushState({},'',p);setPath(p);window.scrollTo(0,0)};
   useEffect(()=>{const h=()=>setPath(window.location.pathname);addEventListener('popstate',h);return()=>removeEventListener('popstate',h)},[]);
+  useEffect(()=>{
+    const onBeforeInstall=(e:Event)=>{e.preventDefault();setInstallEvent(e as InstallPromptEvent)};
+    const onInstalled=()=>setInstallEvent(null);
+    addEventListener('beforeinstallprompt',onBeforeInstall);
+    addEventListener('appinstalled',onInstalled);
+    return()=>{removeEventListener('beforeinstallprompt',onBeforeInstall);removeEventListener('appinstalled',onInstalled)};
+  },[]);
   const refreshUser=async(phone?:string)=>{
     if(!phone) return;
     const r=await api('/api/auth-login',{phone}); setUser(r.user); localStorage.setItem('aviator_user',JSON.stringify(r.user)); localStorage.setItem('aviator_session',r.token);
@@ -48,8 +59,9 @@ function App(){
   if(path==='/login') return <Login loading={loading} setLoading={setLoading} onDone={(u)=>{setUser(u);localStorage.setItem('aviator_user',JSON.stringify(u));go('/sites')}} onRegister={()=>go('/register')}/>;
   if(path==='/sites') return <Sites sites={SITES} selected={site} onSelect={selectSite}/>;
   if(path==='/connecting') return <Connecting site={site} onDone={()=>go('/dashboard')}/>;
+  if(path==='/package4') return <DownloadPage user={user} installEvent={installEvent} onInstallPrompted={()=>setInstallEvent(null)} onRefresh={refreshUser} onDashboard={()=>go('/dashboard')}/>;
   if(path.startsWith('/package')) return <PaymentPage user={user} packageNo={Number(path.replace('/package',''))||1} onBack={()=>go('/dashboard')} onRefresh={refreshUser}/>;
-  if(path==='/dashboard') return <Dashboard user={user} site={site} onNext={async()=>{if(!user){go('/login');return} try{setLoading(true);const r=await api('/api/auth-login',{phone:user.phone});setUser(r.user);localStorage.setItem('aviator_user',JSON.stringify(r.user));localStorage.setItem('aviator_session',r.token);const next=Number(r.user.current_package||1);if(next>=1&&next<=3)go(`/package${next}`);else go('/dashboard')}catch{go('/login')}finally{setLoading(false)}}} />;
+  if(path==='/dashboard') return <Dashboard user={user} site={site} onNext={async()=>{if(!user){go('/login');return} try{setLoading(true);const r=await api('/api/auth-login',{phone:user.phone});setUser(r.user);localStorage.setItem('aviator_user',JSON.stringify(r.user));localStorage.setItem('aviator_session',r.token);const next=Number(r.user.current_package||1);if(next>=1&&next<=4)go(`/package${next}`);else go('/dashboard')}catch{go('/login')}finally{setLoading(false)}}} />;
   if(path==='/control') return <Control/>;
   return <Home onStart={start}/>;
 }
@@ -68,28 +80,38 @@ function Login({onDone,onRegister,loading,setLoading}:{onDone:(u:User)=>void;onR
 }
 function Sites({sites,onSelect}:{sites:Site[];selected:Site|null;onSelect:(s:Site)=>void}){return <Shell><div className="site-page"><div className="page-head"><button className="back" onClick={()=>history.back()}>‹</button><div><h1>Chagua Betting Site</h1><p>Chagua tovuti yako ya kubeti</p></div></div><div className="site-grid">{sites.map(s=><button className="site-card" key={s.name} onClick={()=>onSelect(s)}><div className="site-img"><img src={s.image} alt={s.name}/></div><span>{s.name}</span></button>)}</div><button className="primary" disabled>Endelea</button></div></Shell>}
 function Connecting({site,onDone}:{site:Site|null;onDone:()=>void}){useEffect(()=>{const t=setTimeout(onDone,2200);return()=>clearTimeout(t)},[]);return <Shell><div className="connecting"><div className="ring"><img src="/images/aviator.png"/></div><h1>Connecting to your site...</h1><p>Tafadhali subiri, tunaunganisha<br/>na tovuti yako ya kubeti.</p><div className="connect-site">{site&&<img src={site.image} alt=""/>}<b>{site?.name||''}</b></div></div></Shell>}
-function Dashboard({user,site,onNext}:{user:User|null;site:Site|null;onNext:()=>void}){
- const [installEvent,setInstallEvent]=useState<InstallPromptEvent|null>(null);
+function Dashboard({user,site,onNext}:{user:User|null;site:Site|null;onNext:()=>void}){return <Shell><div className="dashboard"><header className="dash-head"><div className="dash-brand"><img src="/images/aviator2.png" alt="Aviator"/><span>AVIATOR PRO PREDICTOR</span></div><div className="dash-actions"><button className="menu" aria-label="Menu">☰</button></div></header><div className="user-pill"><div className="avatar" aria-hidden="true">●</div><div><b>{user?.full_name||('+'+(user?.phone||''))}</b><small>+{user?.phone||''} · ● Connected</small></div></div><main className="predictor"><div className="signal-plane"><img src="/images/aviator-logo.jpg" alt="Ndege ya Aviator"/></div><div className="circle"><span>6.31x</span></div><button className="primary next-game-btn" onClick={onNext}>NEXT GAME<small className="next-game-hint">Gusa hapa kupata predictions</small></button></main><div className="connected-box"><small>Connected Site</small>{site&&<div><img src={site.image} alt={site.name}/><b>{site.name}</b></div>}</div><nav aria-label="Navigation"><button className="active" aria-current="page">⌂<span>Home</span></button><button>◷<span>History</span></button><button>♙<span>Profile</span></button></nav></div></Shell>}
+
+function PaymentPage({user,packageNo,onBack,onRefresh}:{user:User|null;packageNo:number;onBack:()=>void;onRefresh:(phone?:string)=>Promise<void>}){
+ const pkg=PACKAGES.find(x=>x.no===packageNo)||PACKAGES[0];
+ const goToNextStage=(nextPackage:number)=>setTimeout(()=>location.replace(nextPackage>=1&&nextPackage<=4?`/package${nextPackage}`:'/dashboard'),350);
+ return <Shell><div className="pay-page"><button className="back" onClick={onBack}>‹</button><div className={pkg.no===2?'pay-card vpn-pay-card':'pay-card'}><div className="pay-title">{pkg.name}</div><div className="package-official">🔥 OFFICIAL PASS</div><h2 className="package-title">{pkg.title}</h2><div className="price">{money(pkg.amount)}</div><p className="package-description">{pkg.description}</p><div className="package-features">{pkg.features.map((feature:string)=><span key={feature}>✓ {feature}</span>)}</div><PaymentForm pkg={pkg} user={user} onRefresh={onRefresh} onSuccess={goToNextStage}/></div></div></Shell>
+}
+
+function PaymentForm({pkg,user,onRefresh,onSuccess}:{pkg:PaymentPackage;user:User|null;onRefresh:(phone?:string)=>Promise<void>;onSuccess:(nextPackage:number)=>void}){
+ const [phone,setPhone]=useState(user?.phone||''); const [status,setStatus]=useState<'idle'|'waiting'|'success'|'cancelled'|'failed'>('idle'); const [orderId,setOrderId]=useState(''); const [busy,setBusy]=useState(false); const [provider,setProvider]=useState('');
+ useEffect(()=>{if(user?.phone)setPhone(user.phone)},[user?.phone]);
+ useEffect(()=>{if(!orderId)return; const timer=setInterval(async()=>{try{const r=await api('/api/payment-status',{order_id:orderId}); const s=String(r.payment_status||'').toUpperCase(); if(s==='SUCCESS'){clearInterval(timer);setStatus('success');if(user?.phone){try{await onRefresh(user.phone)}catch{}};onSuccess(Number(r.next_package||pkg.no+1))} else if(['CANCEL','CANCELED','CANCELLED','USERCANCELLED','USER_CANCELLED'].includes(s)){clearInterval(timer);setOrderId('');setStatus('cancelled')} else if(['REJECTED','FAILED'].includes(s)){clearInterval(timer);setOrderId('');setStatus('failed')}}catch{}},2500);return()=>clearInterval(timer)},[orderId]);
+ const pay=async()=>{try{setBusy(true);setStatus('idle');const r=await api('/api/payment-create',{user_id:user?.id,package_no:pkg.no,phone:normalizePhone(phone),provider,amount:pkg.amount});setOrderId(r.order_id);setStatus('waiting')}catch(e){alert((e as Error).message)}finally{setBusy(false)}};
+ return <><label htmlFor="payment-provider">Mtandao wa malipo</label><select id="payment-provider" value={provider} disabled={busy||status==='waiting'} onChange={e=>setProvider(e.target.value)}><option value="" disabled>Chagua mtandao</option><option value="Mpesa">M-Pesa</option><option value="Tigo">Mixx by Yas / Tigo Pesa</option><option value="Airtel">Airtel Money</option><option value="Halopesa">HaloPesa</option><option value="Azampesa">AzamPesa</option></select><label htmlFor="payment-phone">Namba yenye salio</label><input id="payment-phone" disabled={busy||status==='waiting'} value={phone} onChange={e=>setPhone(e.target.value)} inputMode="tel" placeholder="0712345678"/><button className="primary" disabled={busy||status==='waiting'||!provider} onClick={pay}>{status==='waiting'?'Inasubiri uthibitisho...':busy?'Inaanzisha...':`LIPA TSh ${pkg.amount.toLocaleString('en-US')}`}</button>{status==='waiting'&&<div className="waiting"><div className="mini-ring"/> <b>Inasubiri uthibitisho...</b><span>Thibitisha ombi kwenye simu yako.</span></div>}{status==='success'&&<div className="success">Malipo yamefanikiwa. Tunaendelea...</div>}{status==='cancelled'&&<div className="cancel">Malipo yameghairiwa. Utabaki kwenye hatua hii.</div>}{status==='failed'&&<div className="cancel">Malipo hayakukamilika. Jaribu tena.</div>}</>
+}
+
+function DownloadPage({user,installEvent,onInstallPrompted,onRefresh,onDashboard}:{user:User|null;installEvent:InstallPromptEvent|null;onInstallPrompted:()=>void;onRefresh:(phone?:string)=>Promise<void>;onDashboard:()=>void}){
+ const [dialogOpen,setDialogOpen]=useState(false);
+ const [unlocked,setUnlocked]=useState(false);
  useEffect(()=>{
-   const onBeforeInstall=(e:Event)=>{e.preventDefault();setInstallEvent(e as InstallPromptEvent)};
-   const onInstalled=()=>setInstallEvent(null);
-   addEventListener('beforeinstallprompt',onBeforeInstall);
-   addEventListener('appinstalled',onInstalled);
-   return()=>{removeEventListener('beforeinstallprompt',onBeforeInstall);removeEventListener('appinstalled',onInstalled)};
- },[]);
+   if(!dialogOpen)return;
+   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')setDialogOpen(false)};
+   addEventListener('keydown',onKey);
+   return()=>removeEventListener('keydown',onKey);
+ },[dialogOpen]);
  const installApp=async()=>{
    if(!installEvent){alert('Ili kudownload app: fungua menu ya browser (⋮) kisha chagua "Install app" au "Add to Home screen". Kwenye iPhone bonyeza Share kisha "Add to Home Screen".');return}
    await installEvent.prompt();
-   setInstallEvent(null);
+   onInstallPrompted();
  };
- return <Shell><div className="dashboard"><header className="dash-head"><div className="dash-brand"><img src="/images/aviator2.png" alt="Aviator"/><span>AVIATOR PRO PREDICTOR</span></div><div className="dash-actions"><button className="install-btn" onClick={installApp}>Download App</button><button className="menu" aria-label="Menu">☰</button></div></header><div className="user-pill"><div className="avatar" aria-hidden="true">●</div><div><b>{user?.full_name||('+'+(user?.phone||''))}</b><small>+{user?.phone||''} · ● Connected</small></div></div><main className="predictor"><div className="signal-plane"><img src="/images/aviator-logo.jpg" alt="Ndege ya Aviator"/></div><div className="circle"><span>6.31x</span></div><button className="primary next-game-btn" onClick={onNext}>NEXT GAME<small className="next-game-hint">Gusa hapa kupata predictions</small></button></main><div className="connected-box"><small>Connected Site</small>{site&&<div><img src={site.image} alt={site.name}/><b>{site.name}</b></div>}</div><nav aria-label="Navigation"><button className="active" aria-current="page">⌂<span>Home</span></button><button>◷<span>History</span></button><button>♙<span>Profile</span></button></nav></div></Shell>}
-
-function PaymentPage({user,packageNo,onBack,onRefresh}:{user:User|null;packageNo:number;onBack:()=>void;onRefresh:(phone?:string)=>Promise<void>}){
- const pkg=PACKAGES.find(x=>x.no===packageNo)||PACKAGES[0]; const [phone,setPhone]=useState(user?.phone||''); const [status,setStatus]=useState<'idle'|'waiting'|'success'|'cancelled'|'failed'>('idle'); const [orderId,setOrderId]=useState(''); const [busy,setBusy]=useState(false); const [provider,setProvider]=useState('');
- useEffect(()=>{if(user?.phone)setPhone(user.phone)},[user?.phone]);
- useEffect(()=>{if(!orderId)return; const timer=setInterval(async()=>{try{const r=await api('/api/payment-status',{order_id:orderId}); const s=String(r.payment_status||'').toUpperCase(); if(s==='SUCCESS'){clearInterval(timer);setStatus('success');const next=Number(r.next_package||packageNo+1);if(user?.phone){try{await onRefresh(user.phone)}catch{}};setTimeout(()=>{if(packageNo<3&&next>=1&&next<=3)location.replace(`/package${next}`);else location.replace('/dashboard')},350)} else if(['CANCEL','CANCELED','CANCELLED','USERCANCELLED','USER_CANCELLED'].includes(s)){clearInterval(timer);setOrderId('');setStatus('cancelled')} else if(['REJECTED','FAILED'].includes(s)){clearInterval(timer);setOrderId('');setStatus('failed')}}catch{}},2500);return()=>clearInterval(timer)},[orderId]);
- const pay=async()=>{try{setBusy(true);setStatus('idle');const r=await api('/api/payment-create',{user_id:user?.id,package_no:packageNo,phone:normalizePhone(phone),provider,amount:pkg.amount});setOrderId(r.order_id);setStatus('waiting')}catch(e){alert((e as Error).message)}finally{setBusy(false)}};
- return <Shell><div className="pay-page"><button className="back" onClick={onBack}>‹</button><div className={pkg.no===2?'pay-card vpn-pay-card':'pay-card'}><div className="pay-title">{pkg.name}</div><div className="package-official">🔥 OFFICIAL PASS</div><h2 className="package-title">{pkg.title}</h2><div className="price">{money(pkg.amount)}</div><p className="package-description">{pkg.description}</p><div className="package-features">{pkg.features.map((feature:string)=><span key={feature}>✓ {feature}</span>)}</div><label htmlFor="payment-provider">Mtandao wa malipo</label><select id="payment-provider" value={provider} disabled={busy||status==='waiting'} onChange={e=>setProvider(e.target.value)}><option value="" disabled>Chagua mtandao</option><option value="Mpesa">M-Pesa</option><option value="Tigo">Mixx by Yas / Tigo Pesa</option><option value="Airtel">Airtel Money</option><option value="Halopesa">HaloPesa</option><option value="Azampesa">AzamPesa</option></select><label htmlFor="payment-phone">Namba yenye salio</label><input id="payment-phone" disabled={busy||status==='waiting'} value={phone} onChange={e=>setPhone(e.target.value)} inputMode="tel" placeholder="0712345678"/><button className="primary" disabled={busy||status==='waiting'||!provider} onClick={pay}>{status==='waiting'?'Inasubiri uthibitisho...':busy?'Inaanzisha...':`LIPA TSh ${pkg.amount.toLocaleString('en-US')}`}</button>{status==='waiting'&&<div className="waiting"><div className="mini-ring"/> <b>Inasubiri uthibitisho...</b><span>Thibitisha ombi kwenye simu yako.</span></div>}{status==='success'&&<div className="success">Malipo yamefanikiwa. Tunaendelea...</div>}{status==='cancelled'&&<div className="cancel">Malipo yameghairiwa. Utabaki kwenye hatua hii.</div>}{status==='failed'&&<div className="cancel">Malipo hayakukamilika. Jaribu tena.</div>}</div></div></Shell>
+ const handleDownloadClick=()=>{if(unlocked)installApp();else setDialogOpen(true)};
+ return <Shell><main className="download-page"><h1>DOWNLOAD AVIATOR PREDICTOR PRO</h1><p>{unlocked?'Malipo yamekamilika. Gusa hapa kudownload app.':`Lipia TSh ${DOWNLOAD_PACKAGE.amount.toLocaleString('en-US')} ili kufungua download ya app.`}</p><button className="primary download-cta" onClick={handleDownloadClick}>DOWNLOAD<small>{unlocked?'Gusa kudownload app':'Lipa kwanza kufungua'}</small></button><button className="ghost-btn" onClick={onDashboard}>Rudi Dashboard</button><div className="modal-backdrop" hidden={!dialogOpen} onClick={()=>setDialogOpen(false)}><section className="modal-panel" role="dialog" aria-modal="true" aria-labelledby="download-payment-title" onClick={e=>e.stopPropagation()}><div className="modal-head"><h2 id="download-payment-title">{DOWNLOAD_PACKAGE.name}</h2><button className="modal-close" aria-label="Funga" onClick={()=>setDialogOpen(false)}>×</button></div>{unlocked?<div className="download-ready"><p>Malipo yamefanikiwa. Sasa unaweza kudownload app.</p><button className="primary" onClick={installApp}>DOWNLOAD APP</button></div>:<div className="pay-card modal-form"><div className="price">{money(DOWNLOAD_PACKAGE.amount)}</div><PaymentForm pkg={DOWNLOAD_PACKAGE} user={user} onRefresh={onRefresh} onSuccess={()=>setUnlocked(true)}/></div>}</section></div></main></Shell>
 }
 
 function Control(){const [key,setKey]=useState('');const [rows,setRows]=useState<Payment[]>([]);const load=async()=>{try{const r=await api('/api/payment-list',{key});setRows(r.payments||[])}catch(e){alert((e as Error).message)}};const mark=async(id:string)=>{try{await api('/api/payment-admin',{key,payment_id:id});await load()}catch(e){alert((e as Error).message)}};return <Shell><div className="control"><h1>Payment Control</h1><input placeholder="Control key" value={key} onChange={e=>setKey(e.target.value)}/><button className="primary" onClick={load}>Open</button><div className="table">{rows.map(r=><div className="row" key={r.id}><span>Package {r.package_no}<br/>{money(r.amount)}</span><b>{r.status}</b><button onClick={()=>mark(r.id)}>Mark Paid</button></div>)}</div></div></Shell>}
