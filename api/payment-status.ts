@@ -2,6 +2,7 @@ declare const process: { env: Record<string, string | undefined> };
 import { sb, json, requireSession, body, type VercelRequest, type VercelResponse } from './_supabase.js';
 
 import { DALIPAY_ORDER_PREFIX, dalipayRequest, dalipayStatus, DalipayError } from './_dalipay.js';
+import { SPLASHPAY_ORDER_PREFIX, SplashPayError, checkSplashPayStatus, splashpayStatus } from './_splashpay.js';
 
 const STATUS_URL = process.env.FIMIPAY_ORDER_STATUS_URL || 'https://fimipay.com/api/v1/payment/order_status';
 const API_KEY = process.env.FIMIPAY_API_KEY || '';
@@ -56,7 +57,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     let rawStatus: string;
-    if (orderId.startsWith(DALIPAY_ORDER_PREFIX)) {
+    if (orderId.startsWith(SPLASHPAY_ORDER_PREFIX)) {
+      const reference = orderId.slice(SPLASHPAY_ORDER_PREFIX.length);
+      const data = await checkSplashPayStatus(reference);
+      // A paid result must match this reference, the server-priced amount, and TZS.
+      if (data.reference !== reference || Number(data.amount) !== Number(pay.amount) || data.currency !== 'TZS') {
+        return json(res, { message: 'Taarifa za malipo hazilingani' }, 502);
+      }
+      rawStatus = splashpayStatus(data.status);
+    } else if (orderId.startsWith(DALIPAY_ORDER_PREFIX)) {
       const uuid = orderId.slice(DALIPAY_ORDER_PREFIX.length);
       const data = await dalipayRequest(`/${encodeURIComponent(uuid)}/status`);
       // A paid result must match this collection and the server-priced amount.
@@ -97,7 +106,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ...(nextPackage ? { next_package: nextPackage } : {})
     });
   } catch (e: any) {
-    if (e instanceof DalipayError) {
+    if (e instanceof DalipayError || e instanceof SplashPayError) {
       return json(res, {
         message: `${e.message} [${e.code}; kumbukumbu: ${e.diagnosticId}]`,
         code: e.code,

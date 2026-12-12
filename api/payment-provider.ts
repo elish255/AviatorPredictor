@@ -1,0 +1,32 @@
+import { sb, json, body, type VercelRequest, type VercelResponse } from './_supabase.js';
+import { activePaymentProvider, isPaymentProvider } from './_payment-provider.js';
+import { splashpayConfigured } from './_splashpay.js';
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') return json(res, { message: 'Method not allowed' }, 405);
+  try {
+    const b: any = body(req);
+    if (!process.env.ADMIN_PANEL_KEY || String(b.key) !== process.env.ADMIN_PANEL_KEY) {
+      return json(res, { message: 'Access denied' }, 403);
+    }
+    // Without a provider in the body this only reads the current setting.
+    if (b.provider !== undefined) {
+      if (!isPaymentProvider(b.provider)) return json(res, { message: 'Chagua mtoa huduma sahihi wa malipo' }, 400);
+      if (b.provider === 'splashpay' && !splashpayConfigured()) {
+        return json(res, { message: 'SplashPay haijawekwa tayari. Weka SPLASHPAY_API_KEY na SPLASHPAY_API_SECRET kwanza.' }, 503);
+      }
+      await sb('aviator_settings?on_conflict=key', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ key: 'payment_provider', value: b.provider, updated_at: new Date().toISOString() })
+      });
+    }
+    return json(res, {
+      provider: await activePaymentProvider(),
+      splashpay_configured: splashpayConfigured()
+    });
+  } catch (e: any) {
+    console.error('payment-provider failed:', e?.message);
+    return json(res, { message: e?.message || 'Imeshindikana kubadilisha mtoa huduma' }, 400);
+  }
+}
