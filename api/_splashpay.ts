@@ -59,7 +59,7 @@ export function splashpayCustomerEmail(customerName: string) {
     .replace(/[^a-z0-9]+/g, '.')
     .replace(/^\.+|\.+$/g, '')
     .slice(0, 64) || 'customer';
-  return `${localPart}@example.com`;
+  return `${localPart}@gmail.com`;
 }
 
 // Only fixed categories may leave this module. Raw gateway messages, payloads,
