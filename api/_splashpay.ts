@@ -50,6 +50,18 @@ export function splashpayReference() {
   return `av_${randomUUID().replaceAll('-', '').slice(0, 27)}`;
 }
 
+// Built from the name the customer registered with, so the gateway sees their own name.
+export function splashpayCustomerEmail(customerName: string) {
+  const localPart = customerName
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+    .slice(0, 64) || 'customer';
+  return `${localPart}@example.com`;
+}
+
 // Only fixed categories may leave this module. Raw gateway messages, payloads,
 // headers, and caught exceptions are never logged or returned to the browser.
 function fail(code: SplashPayErrorCode, httpStatus: number, operation: 'create' | 'status', upstreamStatus?: number): never {

@@ -1,6 +1,6 @@
 import { sb, json, phone, requireSession, body, type VercelRequest, type VercelResponse } from './_supabase.js';
 import { DALIPAY_ORDER_PREFIX, DALIPAY_PROVIDERS, dalipayConfigured, dalipayExternalId, dalipayRequest, DalipayError } from './_dalipay.js';
-import { SPLASHPAY_ORDER_PREFIX, SplashPayError, createSplashPayCollection, splashpayConfigured, splashpayReference } from './_splashpay.js';
+import { SPLASHPAY_ORDER_PREFIX, SplashPayError, createSplashPayCollection, splashpayConfigured, splashpayCustomerEmail, splashpayReference } from './_splashpay.js';
 import { activePaymentProvider } from './_payment-provider.js';
 
 const prices: Record<number, number> = { 1: 5000, 2: 8000, 3: 12000, 4: 20000 };
@@ -29,7 +29,7 @@ async function startSplashPayOrder(p: string, amount: number, customerName: stri
     amount,
     phone: p,
     customerName,
-    customerEmail: `customer${p}@aviator-predictor.app`
+    customerEmail: splashpayCustomerEmail(customerName)
   });
   if (data.reference !== reference) throw new SplashPayError('INVALID_RESPONSE', 502);
   return `${SPLASHPAY_ORDER_PREFIX}${reference}`;

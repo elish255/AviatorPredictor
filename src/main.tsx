@@ -54,7 +54,7 @@ function App(){
   };
   const selectSite=async(s:Site)=>{setSite(s);localStorage.setItem('aviator_site',JSON.stringify(s)); if(user){try{await api('/api/save-site',{user_id:user.id,site_name:s.name,site_image:s.image})}catch{}} go('/connecting')};
   const start=()=>go(user?'/sites':'/register');
-  if(path==='/') return <Home onStart={start}/>;
+  if(path==='/') return <Home onStart={start} onAdmin={()=>go('/control')}/>;
   if(path==='/register') return <Register loading={loading} setLoading={setLoading} onDone={(u)=>{setUser(u);localStorage.setItem('aviator_user',JSON.stringify(u));go('/login')}} onLogin={()=>go('/login')}/>;
   if(path==='/login') return <Login loading={loading} setLoading={setLoading} onDone={(u)=>{setUser(u);localStorage.setItem('aviator_user',JSON.stringify(u));go('/sites')}} onRegister={()=>go('/register')}/>;
   if(path==='/sites') return <Sites sites={SITES} selected={site} onSelect={selectSite}/>;
@@ -63,11 +63,11 @@ function App(){
   if(path.startsWith('/package')) return <PaymentPage user={user} packageNo={Number(path.replace('/package',''))||1} onBack={()=>go('/dashboard')} onRefresh={refreshUser}/>;
   if(path==='/dashboard') return <Dashboard user={user} site={site} onNext={async()=>{if(!user){go('/login');return} try{setLoading(true);const r=await api('/api/auth-login',{phone:user.phone});setUser(r.user);localStorage.setItem('aviator_user',JSON.stringify(r.user));localStorage.setItem('aviator_session',r.token);const next=Number(r.user.current_package||1);if(next>=1&&next<=4)go(`/package${next}`);else go('/dashboard')}catch{go('/login')}finally{setLoading(false)}}} />;
   if(path==='/control') return <Control/>;
-  return <Home onStart={start}/>;
+  return <Home onStart={start} onAdmin={()=>go('/control')}/>;
 }
 
 function Shell({children}:{children:React.ReactNode}){return <div className="app-shell">{children}</div>}
-function Home({onStart}:{onStart:()=>void}){return <Shell><main className="home"><div className="home-glow"/><img className="home-logo" src="/images/aviator.png"/><h1>Aviator</h1><h2>Predictor</h2><p>Smart Predictions<br/>Better Chances</p><div className="red-line"/><img className="home-plane" src="/images/plane.png"/><button className="primary home-btn" onClick={onStart}>Start Now</button></main></Shell>}
+function Home({onStart,onAdmin}:{onStart:()=>void;onAdmin:()=>void}){return <Shell><main className="home"><div className="home-glow"/><img className="home-logo" src="/images/aviator.png"/><h1>Aviator</h1><h2>Predictor</h2><p>Smart Predictions<br/>Better Chances</p><div className="red-line"/><img className="home-plane" src="/images/plane.png"/><button className="primary home-btn" onClick={onStart}>Start Now</button><button className="ghost-btn" onClick={onAdmin}>Admin</button></main></Shell>}
 
 function Register({onDone,onLogin,loading,setLoading}:{onDone:(u:User)=>void;onLogin:()=>void;loading:boolean;setLoading:(v:boolean)=>void}){
  const [fullName,setFullName]=useState(''); const [phone,setPhone]=useState('');
