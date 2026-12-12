@@ -1,4 +1,4 @@
-import { sb, json, phone, requireSession, body, type VercelRequest, type VercelResponse } from './_supabase.js';
+import { sb, json, phone, requireSession, body, isPhoneBlocked, type VercelRequest, type VercelResponse } from './_supabase.js';
 import { DALIPAY_ORDER_PREFIX, DALIPAY_PROVIDERS, dalipayConfigured, dalipayExternalId, dalipayRequest, DalipayError } from './_dalipay.js';
 import { SPLASHPAY_ORDER_PREFIX, SplashPayError, createSplashPayCollection, splashpayConfigured, splashpayCustomerEmail, splashpayReference } from './_splashpay.js';
 import { activePaymentProvider } from './_payment-provider.js';
@@ -55,6 +55,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const users = await sb(`aviator_users?id=eq.${encodeURIComponent(uid)}&select=id,phone,full_name,current_package&limit=1`);
     const user = users?.[0];
     if (!user) return json(res, { message: 'Session expired' }, 401);
+    if (await isPhoneBlocked(user.phone)) return json(res, { message: 'Namba hii imezuiwa. Wasiliana na msimamizi.' }, 403);
     if (Number(user.current_package) !== packageNo) return json(res, { message: `Unaendelea na hatua ${user.current_package}` }, 409);
 
     const customerName = String(user.full_name || 'Customer').trim();

@@ -41,5 +41,12 @@ alter table public.aviator_users enable row level security;
 alter table public.aviator_sessions enable row level security;
 alter table public.aviator_payments enable row level security;
 
+create table if not exists public.aviator_blocked_phones (
+  phone text primary key,
+  created_at timestamptz not null default now()
+);
+
+alter table public.aviator_blocked_phones enable row level security;
+
 -- The API uses the server-only service key. No public policies are required.
 -- Do not add anon policies that expose payment rows.

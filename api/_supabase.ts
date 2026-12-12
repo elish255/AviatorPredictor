@@ -103,6 +103,11 @@ export function phone(v: any) {
   return p;
 }
 
+export async function isPhoneBlocked(p: string) {
+  const rows = await sb(`aviator_blocked_phones?phone=eq.${encodeURIComponent(p)}&select=phone&limit=1`);
+  return Boolean(rows?.[0]);
+}
+
 export async function requireSession(req: VercelRequest) {
   const raw = req.headers?.['x-session-token'];
   const token = Array.isArray(raw) ? String(raw[0] ?? '') : String(raw ?? '');

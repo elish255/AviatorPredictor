@@ -1,4 +1,4 @@
-import { sb, json, phone, body, type VercelRequest, type VercelResponse } from './_supabase.js';
+import { sb, json, phone, body, isPhoneBlocked, type VercelRequest, type VercelResponse } from './_supabase.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return json(res, { message: 'Method not allowed' }, 405);
@@ -6,6 +6,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const b: any = body(req);
     const p = phone(b.phone);
     if (!/^255[67]\d{8}$/.test(p)) return json(res, { message: 'Weka namba sahihi ya simu' }, 400);
+
+    if (await isPhoneBlocked(p)) return json(res, { message: 'Namba hii imezuiwa. Wasiliana na msimamizi.' }, 403);
 
     const rows = await sb(`aviator_users?phone=eq.${encodeURIComponent(p)}&select=*&limit=1`);
     if (!rows?.[0]) return json(res, { message: 'Namba haijasajiliwa' }, 404);
