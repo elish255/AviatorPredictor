@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 
 export const SPLASHPAY_ORDER_PREFIX = 'splashpay_';
 
@@ -46,8 +46,8 @@ export function splashpayConfigured() {
 }
 
 export function splashpayReference() {
-  // Keep the merchant reference within 30 characters, matching the Dalipay external ID style.
-  return `av_${randomUUID().replaceAll('-', '').slice(0, 27)}`;
+  // INV + millisecond timestamp + random digits keeps the reference numeric after the prefix and unique per payment.
+  return `INV${Date.now()}${randomInt(100000, 1000000)}`;
 }
 
 // Built from the name the customer registered with, so the gateway sees their own name.
