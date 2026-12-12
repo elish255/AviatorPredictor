@@ -38,12 +38,11 @@ async function startSplashPayOrder(p: string, amount: number, customerName: stri
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return json(res, { message: 'Method not allowed' }, 405);
   try {
-    const provider = await activePaymentProvider();
+    const [provider, uid] = await Promise.all([activePaymentProvider(), requireSession(req)]);
     const configured = provider === 'splashpay' ? splashpayConfigured() : dalipayConfigured();
     if (!configured) {
       return json(res, { message: provider === 'splashpay' ? 'SplashPay haijawekwa tayari' : 'Dalipay haijawekwa tayari' }, 503);
     }
-    const uid = await requireSession(req);
     const b = body(req);
     const packageNo = Number(b.package_no);
     const amount = prices[packageNo];
