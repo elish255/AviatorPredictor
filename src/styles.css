@@ -13,13 +13,8 @@
 .pay-card.vpn-pay-card .package-official{color:#d4af37}
 .pay-card.vpn-pay-card input,.pay-card.vpn-pay-card select{border-color:#d4af37;background:#1d1708}
 
-.stage-progress{margin:16px 0 0;padding:12px 14px 9px;border:1px solid #292a38;border-radius:14px;background:#11121e}
-.stage-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#b9bac7;font-size:13px}
-.stage-progress-head strong{color:#f7f7fb;font-size:14px}
-.stage-progress-track{height:9px;margin-top:10px;overflow:hidden;border-radius:999px;background:#292a38}
+.stage-progress-track{height:9px;overflow:hidden;border-radius:999px;background:#292a38}
 .stage-progress-fill{display:block;height:100%;border-radius:inherit;transition:width .45s ease,background-color .45s ease}
-.stage-progress-labels{display:flex;justify-content:space-between;margin-top:6px;color:#777985;font-size:11px}
-.stage-progress-labels .is-reached{color:#f7f7fb;font-weight:700}
 @media(prefers-reduced-motion:reduce){.stage-progress-fill{transition:none}}
 .final-stage-message{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,380px);padding:18px 20px;border:1px solid #292a38;border-radius:16px;background:#11121e}
 .final-stage-message p{margin:0;color:#f7f7fb;font-size:17px;line-height:1.5;text-align:center}
@@ -140,11 +135,8 @@ button.primary:disabled{opacity:1;background:#3a3f4b;color:#9b9cac;box-shadow:no
 .download-ready p{margin:0;color:#b9bac7}
 .download-ready .primary{min-height:58px;font-size:20px}
 .app-shell{position:relative}
-.app-shell>.global-stage-progress{position:absolute;z-index:40;top:10px;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),430px);min-height:0;padding:6px 12px;border:1px solid #292a38;border-radius:14px;background:rgba(6,23,39,.94);backdrop-filter:blur(8px);pointer-events:none}
-.global-stage-progress .stage-progress{width:100%;margin:0;padding:0;border:0;background:transparent}
-.global-stage-progress .stage-progress-head{font-size:12px;line-height:1.2}
-.global-stage-progress .stage-progress-track{height:6px;margin-top:5px}
-.global-stage-progress .stage-progress-labels{margin-top:3px;font-size:10px}
+.app-shell>.global-stage-progress{position:absolute;z-index:40;top:10px;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),430px);min-height:0;pointer-events:none}
+.global-stage-progress .stage-progress-track{height:6px;margin-top:0}
 .home{padding-top:76px}
 .app-shell>div.site-page{padding-top:84px}
 .app-shell>div.pay-page{padding-top:84px}
