@@ -58,3 +58,19 @@ alter table public.aviator_payments add constraint aviator_payments_package_no_c
 
 -- The API uses the server-only service key. No public policies are required.
 -- Do not add anon policies that expose payment rows.
+
+create table if not exists public.aviator_user_announcements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.aviator_users(id) on delete cascade,
+  title text not null check (char_length(btrim(title)) between 1 and 120),
+  message text not null check (char_length(btrim(message)) between 1 and 2000),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists aviator_user_announcements_user_created_idx
+  on public.aviator_user_announcements (user_id, created_at desc);
+
+alter table public.aviator_user_announcements enable row level security;
+revoke all on public.aviator_user_announcements from anon, authenticated;
+grant select, insert on public.aviator_user_announcements to service_role;
+revoke update, delete, truncate, references, trigger on public.aviator_user_announcements from service_role;

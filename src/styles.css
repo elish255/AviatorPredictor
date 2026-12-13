@@ -141,3 +141,25 @@ button.primary:disabled{opacity:1;background:#3a3f4b;color:#9b9cac;box-shadow:no
 .app-shell>div.site-page{padding-top:84px}
 .app-shell>div.pay-page{padding-top:84px}
 .app-shell>div.dashboard{padding-top:72px}
+.payment-time{display:block;margin-top:5px;color:#b9bac7;font-size:12px;line-height:1.4}
+.admin-announcement{display:flex;flex-direction:column;gap:10px;margin-top:20px;padding:18px;border:1px solid #26455a;border-radius:14px;background:#0c2637}
+.admin-announcement h2{margin:0 0 4px;font-size:20px}
+.admin-announcement label{display:block;color:#d5e1e8;font-size:14px}
+.announcement-search{display:flex;gap:8px;align-items:center}
+.announcement-search input{flex:1;min-width:0}
+.announcement-search .ghost-btn{min-height:46px;padding:0 16px;font-size:15px}
+.announcement-user-results{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto}
+.announcement-user-results button{padding:10px 12px;border:1px solid #29475b;border-radius:8px;background:#102f43;color:#fff;text-align:left;font:inherit;cursor:pointer}
+.announcement-recipient{margin:0;color:#b9bac7;font-size:14px}
+.admin-announcement form{display:flex;flex-direction:column;gap:8px}
+.admin-announcement textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid #36566b;border-radius:8px;background:#102f43;color:#fff;font:inherit;line-height:1.5}
+.admin-announcement form input{width:100%}
+.admin-announcement textarea:focus-visible,.admin-announcement input:focus-visible,.announcement-search button:focus-visible,.announcement-user-results button:focus-visible{outline:2px solid #35c979;outline-offset:2px}
+.announcement-feedback{min-height:1.4em;margin:0;color:#9ee6bd;font-size:14px}
+.user-announcements{display:flex;flex-direction:column;gap:10px;margin:14px 16px;padding:14px;border:1px solid #31566b;border-radius:14px;background:#0b2637}
+.user-announcements h2{margin:0;color:#fff;font-size:17px}
+.user-announcement{padding:12px;border-radius:10px;background:#102f43}
+.user-announcement-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.user-announcement-heading h3{margin:0;color:#fff;font-size:15px}
+.user-announcement-heading time{color:#b9bac7;font-size:12px}
+.user-announcement p{margin:8px 0 0;color:#e4edf2;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
