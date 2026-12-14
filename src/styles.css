@@ -134,6 +134,14 @@ button.primary:disabled{opacity:1;background:#3a3f4b;color:#9b9cac;box-shadow:no
 .download-ready{display:flex;flex-direction:column;gap:16px;margin-top:12px;text-align:center}
 .download-ready p{margin:0;color:#b9bac7}
 .download-ready .primary{min-height:58px;font-size:20px}
+.warning-modal-backdrop{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,10,18,.86)}
+.warning-modal-backdrop[hidden]{display:none}
+.warning-modal{display:flex;flex-direction:column;gap:14px;width:min(100%,440px);max-height:calc(100svh - 40px);overflow:auto;padding:24px;border:2px solid #ff253f;border-radius:18px;background:#061827;text-align:center;box-shadow:0 16px 48px rgba(0,0,0,.45)}
+.warning-modal h2,.warning-modal p{margin:0;color:#ff253f}
+.warning-modal h2{font-family:Arial,sans-serif;font-size:25px;line-height:1.3}
+.warning-symbol{display:inline-grid;place-items:center;width:24px;height:23px;margin-left:4px;padding-top:5px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#ff253f;color:#061827;font-size:15px;font-weight:800;line-height:1}
+.warning-modal p{font-size:17px;font-weight:700;line-height:1.55;overflow-wrap:anywhere}
+.warning-modal .primary{align-self:center;min-width:180px}
 .app-shell{position:relative}
 .app-shell>.global-stage-progress{position:absolute;z-index:40;top:10px;left:50%;transform:translateX(-50%);width:min(calc(100% - 32px),430px);min-height:0;pointer-events:none}
 .global-stage-progress .stage-progress-track{height:6px;margin-top:0}
