@@ -56,7 +56,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const user = users?.[0];
     if (!user) return json(res, { message: 'Session expired' }, 401);
     if (await isPhoneBlocked(user.phone)) return json(res, { message: 'Namba hii imezuiwa. Wasiliana na msimamizi.' }, 403);
-    if (Number(user.current_package) !== packageNo) return json(res, { message: `Unaendelea na hatua ${user.current_package}` }, 409);
+    if (Number(user.current_package) !== packageNo) {
+      return json(res, {
+        message: `Tunaendelea na hatua ${user.current_package}`,
+        next_package: Number(user.current_package),
+        already_advanced: true
+      }, 409);
+    }
 
     const customerName = String(user.full_name || 'Customer').trim();
     const orderId = provider === 'splashpay'
