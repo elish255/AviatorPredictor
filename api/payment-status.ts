@@ -3,6 +3,7 @@ import { sb, json, requireSession, body, type VercelRequest, type VercelResponse
 
 import { DALIPAY_ORDER_PREFIX, dalipayRequest, dalipayStatus, DalipayError } from './_dalipay.js';
 import { SPLASHPAY_ORDER_PREFIX, SplashPayError, checkSplashPayStatus, splashpayStatus } from './_splashpay.js';
+import { NORIPESA_ORDER_PREFIX, NoripesaError, checkNoripesaStatus, noripesaStatus } from './_noripesa.js';
 
 const STATUS_URL = process.env.FIMIPAY_ORDER_STATUS_URL || 'https://fimipay.com/api/v1/payment/order_status';
 const API_KEY = process.env.FIMIPAY_API_KEY || '';
@@ -57,7 +58,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     let rawStatus: string;
-    if (orderId.startsWith(SPLASHPAY_ORDER_PREFIX)) {
+    if (orderId.startsWith(NORIPESA_ORDER_PREFIX)) {
+      const [merchantReference, providerReference = ''] = orderId.slice(NORIPESA_ORDER_PREFIX.length).split('~', 2);
+      if (!/^av-[0-9a-f-]{36}$/i.test(merchantReference) || (providerReference && !/^[A-Za-z0-9._-]{1,100}$/.test(providerReference))) {
+        return json(res, { message: 'Order ya Noripesa si sahihi' }, 400);
+      }
+      const data = await checkNoripesaStatus(merchantReference);
+      // A paid result must match our idempotency reference, any saved provider reference, amount, and currency.
+      if (
+        data.merchant_reference !== merchantReference ||
+        (providerReference && data.reference !== providerReference) ||
+        Number(data.amount) !== Number(pay.amount) ||
+        String(data.currency).toUpperCase() !== 'TZS'
+      ) {
+        return json(res, { message: 'Taarifa za malipo hazilingani' }, 502);
+      }
+      rawStatus = noripesaStatus(data.status);
+    } else if (orderId.startsWith(SPLASHPAY_ORDER_PREFIX)) {
       const reference = orderId.slice(SPLASHPAY_ORDER_PREFIX.length);
       const data = await checkSplashPayStatus(reference);
       // A paid result must match this reference, the server-priced amount, and TZS.
@@ -106,7 +123,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ...(nextPackage ? { next_package: nextPackage } : {})
     });
   } catch (e: any) {
-    if (e instanceof DalipayError || e instanceof SplashPayError) {
+    if (e instanceof DalipayError || e instanceof SplashPayError || e instanceof NoripesaError) {
       return json(res, {
         message: `${e.message} [${e.code}; kumbukumbu: ${e.diagnosticId}]`,
         code: e.code,
