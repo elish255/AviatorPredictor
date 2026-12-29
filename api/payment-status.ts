@@ -4,6 +4,7 @@ import { sb, json, requireSession, body, type VercelRequest, type VercelResponse
 import { DALIPAY_ORDER_PREFIX, dalipayRequest, dalipayStatus, DalipayError } from './_dalipay.js';
 import { SPLASHPAY_ORDER_PREFIX, SplashPayError, checkSplashPayStatus, splashpayStatus } from './_splashpay.js';
 import { NORIPESA_ORDER_PREFIX, NoripesaError, checkNoripesaStatus, noripesaStatus } from './_noripesa.js';
+import { SETTLOPAY_ORDER_PREFIX, SettloPayError, createSettloPayPayment, getSettloPayPayment, settloPayStatus } from './_settlopay.js';
 
 const STATUS_URL = process.env.FIMIPAY_ORDER_STATUS_URL || 'https://fimipay.com/api/v1/payment/order_status';
 const API_KEY = process.env.FIMIPAY_API_KEY || '';
@@ -46,7 +47,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const orderId = String(b.order_id || '');
     if (!orderId) return json(res, { message: 'Order haipo' }, 400);
 
-    const rows = await sb(`aviator_payments?order_id=eq.${encodeURIComponent(orderId)}&user_id=eq.${encodeURIComponent(uid)}&select=id,user_id,package_no,status,order_id,amount&limit=1`);
+    const rows = await sb(`aviator_payments?order_id=eq.${encodeURIComponent(orderId)}&user_id=eq.${encodeURIComponent(uid)}&select=id,user_id,package_no,status,order_id,amount,phone&limit=1`);
     const pay = rows?.[0];
     if (!pay) return json(res, { message: 'Payment haijapatikana' }, 404);
 
@@ -58,7 +59,44 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     let rawStatus: string;
-    if (orderId.startsWith(NORIPESA_ORDER_PREFIX)) {
+    if (orderId.startsWith(SETTLOPAY_ORDER_PREFIX)) {
+      const [merchantReference, savedPaymentId = ''] = orderId.slice(SETTLOPAY_ORDER_PREFIX.length).split('~', 2);
+      if (!/^av-[0-9a-f-]{36}$/i.test(merchantReference)) {
+        return json(res, { message: 'Order ya Settlo Pay si sahihi' }, 400);
+      }
+      let data: Record<string, any>;
+      try {
+        data = savedPaymentId
+          ? await getSettloPayPayment(savedPaymentId)
+          : await createSettloPayPayment({
+              merchantReference,
+              amount: Number(pay.amount),
+              phone: String(pay.phone || ''),
+              packageNo: Number(pay.package_no)
+            });
+      } catch (error) {
+        if (error instanceof SettloPayError && error.outcomeUnknown) {
+          return json(res, { payment_status: 'PENDING' });
+        }
+        throw error;
+      }
+      if (
+        data.merchant_reference !== merchantReference ||
+        (savedPaymentId && data.id !== savedPaymentId) ||
+        Number(data.amount?.value) !== Number(pay.amount) ||
+        String(data.amount?.currency).toUpperCase() !== 'TZS' ||
+        data.method !== 'mobile_money'
+      ) {
+        return json(res, { message: 'Taarifa za malipo hazilingani' }, 502);
+      }
+      if (!savedPaymentId) {
+        await sb(`aviator_payments?id=eq.${encodeURIComponent(pay.id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ order_id: `${orderId}~${data.id}` })
+        });
+      }
+      rawStatus = settloPayStatus(data.state);
+    } else if (orderId.startsWith(NORIPESA_ORDER_PREFIX)) {
       const [merchantReference, providerReference = ''] = orderId.slice(NORIPESA_ORDER_PREFIX.length).split('~', 2);
       if (!/^av-[0-9a-f-]{36}$/i.test(merchantReference) || (providerReference && !/^[A-Za-z0-9._-]{1,100}$/.test(providerReference))) {
         return json(res, { message: 'Order ya Noripesa si sahihi' }, 400);
@@ -123,7 +161,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ...(nextPackage ? { next_package: nextPackage } : {})
     });
   } catch (e: any) {
-    if (e instanceof DalipayError || e instanceof SplashPayError || e instanceof NoripesaError) {
+    if (e instanceof DalipayError || e instanceof SplashPayError || e instanceof NoripesaError || e instanceof SettloPayError) {
       return json(res, {
         message: `${e.message} [${e.code}; kumbukumbu: ${e.diagnosticId}]`,
         code: e.code,

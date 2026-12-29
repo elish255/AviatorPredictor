@@ -2,6 +2,7 @@ import { sb, json, body, type VercelRequest, type VercelResponse } from './_supa
 import { activePaymentProvider, isPaymentProvider } from './_payment-provider.js';
 import { splashpayConfigured } from './_splashpay.js';
 import { noripesaConfigured } from './_noripesa.js';
+import { settloPayConfigured } from './_settlopay.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') return json(res, { message: 'Method not allowed' }, 405);
@@ -20,6 +21,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (b.provider === 'noripesa' && !noripesaConfigured()) {
         return json(res, { message: 'Noripesa haijawekwa tayari. Weka NORIPESA_API_KEY kwanza.' }, 503);
       }
+      if (b.provider === 'settlopay' && !settloPayConfigured()) {
+        return json(res, { message: 'Settlo Pay haijawekwa tayari. Weka SETTLOPAY_SECRET_KEY kwanza.' }, 503);
+      }
       await sb('aviator_settings?on_conflict=key', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -29,7 +33,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return json(res, {
       provider: await activePaymentProvider(),
       splashpay_configured: splashpayConfigured(),
-      noripesa_configured: noripesaConfigured()
+      noripesa_configured: noripesaConfigured(),
+      settlopay_configured: settloPayConfigured()
     });
   } catch (e: any) {
     console.error('payment-provider failed:', e?.message);

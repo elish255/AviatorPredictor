@@ -3,6 +3,7 @@ import { DALIPAY_ORDER_PREFIX, DALIPAY_PROVIDERS, dalipayConfigured, dalipayExte
 import { SPLASHPAY_ORDER_PREFIX, SplashPayError, createSplashPayCollection, splashpayConfigured, splashpayCustomerEmail, splashpayReference } from './_splashpay.js';
 import { activePaymentProvider } from './_payment-provider.js';
 import { NORIPESA_ORDER_PREFIX, NoripesaError, createNoripesaCollection, noripesaConfigured, noripesaMerchantReference } from './_noripesa.js';
+import { SETTLOPAY_ORDER_PREFIX, SettloPayError, createSettloPayPayment, settloPayConfigured, settloPayMerchantReference } from './_settlopay.js';
 
 const prices: Record<number, number> = { 1: 5000, 2: 8000, 3: 12000, 4: 20000 };
 
@@ -41,6 +42,45 @@ async function findPendingNoripesaOrder(uid: string, packageNo: number) {
     `aviator_payments?user_id=eq.${encodeURIComponent(uid)}&package_no=eq.${packageNo}&status=eq.PENDING&select=id,order_id&order=created_at.desc&limit=20`
   );
   return rows?.find((row: any) => String(row.order_id ?? '').startsWith(NORIPESA_ORDER_PREFIX));
+}
+
+async function findPendingSettloPayOrder(uid: string, packageNo: number) {
+  const rows = await sb(
+    `aviator_payments?user_id=eq.${encodeURIComponent(uid)}&package_no=eq.${packageNo}&status=eq.PENDING&select=id,order_id&order=created_at.desc&limit=20`
+  );
+  return rows?.find((row: any) => String(row.order_id ?? '').startsWith(SETTLOPAY_ORDER_PREFIX));
+}
+
+async function startSettloPayOrder(uid: string, packageNo: number, phoneNumber: string, amount: number) {
+  const existing = await findPendingSettloPayOrder(uid, packageNo);
+  if (existing?.order_id) return String(existing.order_id);
+
+  const merchantReference = settloPayMerchantReference();
+  const orderId = `${SETTLOPAY_ORDER_PREFIX}${merchantReference}`;
+  const savedRows = await sb('aviator_payments', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ user_id: uid, package_no: packageNo, amount, status: 'PENDING', order_id: orderId, phone: phoneNumber })
+  });
+  const paymentId = savedRows?.[0]?.id;
+  if (!paymentId) throw new SettloPayError('INVALID_RESPONSE', 502);
+
+  try {
+    const data = await createSettloPayPayment({ merchantReference, amount, phone: phoneNumber, packageNo });
+    const persistedOrderId = `${orderId}~${data.id}`;
+    await sb(`aviator_payments?id=eq.${encodeURIComponent(String(paymentId))}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ order_id: persistedOrderId })
+    });
+    return persistedOrderId;
+  } catch (error) {
+    if (error instanceof SettloPayError && error.outcomeUnknown) return orderId;
+    await sb(`aviator_payments?id=eq.${encodeURIComponent(String(paymentId))}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'FAILED' })
+    });
+    throw error;
+  }
 }
 
 async function startNoripesaOrder(uid: string, packageNo: number, phoneNumber: string, amount: number, customerName: string) {
@@ -109,9 +149,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? splashpayConfigured()
       : provider === 'noripesa'
         ? noripesaConfigured()
-        : dalipayConfigured();
+        : provider === 'settlopay'
+          ? settloPayConfigured()
+          : dalipayConfigured();
     if (!configured) {
-      const providerName = provider === 'splashpay' ? 'SplashPay' : provider === 'noripesa' ? 'Noripesa' : 'Dalipay';
+      const providerName = provider === 'splashpay' ? 'SplashPay' : provider === 'noripesa' ? 'Noripesa' : provider === 'settlopay' ? 'Settlo Pay' : 'Dalipay';
       return json(res, { message: `${providerName} haijawekwa tayari` }, 503);
     }
     const b = body(req);
@@ -140,7 +182,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const customerName = String(user.full_name || 'Customer').trim();
     let orderId: string;
-    if (provider === 'noripesa') {
+    if (provider === 'settlopay') {
+      orderId = await startSettloPayOrder(uid, packageNo, p, amount);
+    } else if (provider === 'noripesa') {
       orderId = await startNoripesaOrder(uid, packageNo, p, amount, customerName);
     } else {
       orderId = provider === 'splashpay'
@@ -154,7 +198,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     return json(res, { order_id: orderId, payment_status: 'PENDING' });
   } catch (e: any) {
-    if (e instanceof DalipayError || e instanceof SplashPayError || e instanceof NoripesaError) {
+    if (e instanceof DalipayError || e instanceof SplashPayError || e instanceof NoripesaError || e instanceof SettloPayError) {
       return json(res, {
         message: `${e.message} [${e.code}; kumbukumbu: ${e.diagnosticId}]`,
         code: e.code,

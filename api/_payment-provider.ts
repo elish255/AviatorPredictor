@@ -1,6 +1,6 @@
 import { sb } from './_supabase.js';
 
-export const PAYMENT_PROVIDERS = ['dalipay', 'splashpay', 'noripesa'] as const;
+export const PAYMENT_PROVIDERS = ['dalipay', 'splashpay', 'noripesa', 'settlopay'] as const;
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
 
 export function isPaymentProvider(value: unknown): value is PaymentProvider {
